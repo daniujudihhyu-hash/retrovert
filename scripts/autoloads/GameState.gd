@@ -19,21 +19,23 @@ var player_keys: int = 1
 
 # Combat-related stats
 var player_damage: float = 3.5
-var player_speed: float = 200.0          # px/s
-var player_tear_rate: float = 2.5        # shots / second (formula: 1.0/rate)
-var player_tear_speed: float = 400.0     # px/s
-var player_tear_range: float = 500.0     # raw px
+var player_speed: float = 220.0          # px/s — slightly snappier movement
+var player_tear_rate: float = 2.6        # shots / second (formula: 1.0/rate)
+var player_tear_speed: float = 520.0     # px/s — faster bullets
+var player_tear_range: float = 720.0     # raw px — longer range, fewer
+# misses caused by visible drop-off
 var player_shot_speed: float = 1.0       # multiplier applied to tear_speed
 var player_luck: float = 0.0
-var player_range: float = 6.5            # Isaac-style range index
+var player_range: float = 7.0            # range index (used by formulas)
 # View / aim related (used by Player look code)
-var view_radius: float = 300.0           # base aim radius
-var view_max: float = 600.0              # max look distance
+var view_radius: float = 320.0           # base aim radius
+var view_max: float = 640.0              # max look distance
 var view_min: float = 50.0               # min look distance
 var aim_block: bool = false              # if true, shooting is disabled
-var recoil_strength: float = 80.0        # backwards impulse on shoot
+var recoil_strength: float = 160.0       # backwards impulse on shoot —
+# stronger so the player visibly bumps back
 var fov_degrees: float = 360.0           # 360 = omni-directional twin-stick
-var auto_aim: bool = false               # toggleable AI auto-target nearest enemy
+var auto_aim: bool = true                # AI auto-target nearest enemy on by default
 
 # ── ITEMS ─────────────────────────────────────────────────────────────────
 var collected_items: Array = []
@@ -63,7 +65,7 @@ var settings: Dictionary = {
 	"show_fps": false,
 	"vibrate": true,
 	"language": "ru",
-	"auto_aim": false,
+	"auto_aim": true,
 	"show_aim": true,
 	"chat_visible": true,
 	"lighting": true,
@@ -192,19 +194,19 @@ func reset_run() -> void:
 	player_bombs = 1
 	player_keys = 1
 	player_damage = 3.5
-	player_speed = 200.0
-	player_tear_rate = 2.5
-	player_tear_speed = 400.0
-	player_tear_range = 500.0
+	player_speed = 220.0
+	player_tear_rate = 2.6
+	player_tear_speed = 520.0
+	player_tear_range = 720.0
 	player_shot_speed = 1.0
 	player_luck = 0.0
-	player_range = 6.5
-	view_radius = 300.0
-	view_max = 600.0
+	player_range = 7.0
+	view_radius = 320.0
+	view_max = 640.0
 	view_min = 50.0
 	aim_block = false
-	recoil_strength = 80.0
-	auto_aim = bool(settings.get("auto_aim", false))
+	recoil_strength = 160.0
+	auto_aim = bool(settings.get("auto_aim", true))
 	collected_items.clear()
 	active_item = ""
 	active_item_charge = 0
@@ -232,7 +234,7 @@ func compute_tear_lifetime() -> float:
 	# the abstract Isaac "range index" (player_range) modulate the result —
 	# every +1 in range index extends life by ~12 %.
 	var spd: float = max(40.0, player_tear_speed * player_shot_speed)
-	var dist: float = max(60.0, player_tear_range) * (1.0 + (player_range - 6.5) * 0.12)
+	var dist: float = max(60.0, player_tear_range) * (1.0 + (player_range - 7.0) * 0.12)
 	var luck_bonus: float = 1.0 + clamp(player_luck, -1.0, 2.0) * 0.03
 	return clampf(dist / spd * luck_bonus, 0.25, 4.0)
 

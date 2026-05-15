@@ -8,7 +8,10 @@ extends CharacterBody2D
 
 const FRICTION := 1100.0
 const ACCEL_MULT := 16.0
-const AIM_LINE_LEN := 90.0
+const AIM_LINE_LEN := 110.0
+# Recoil is held in a separate velocity slot and decays slowly so the
+# player visibly bumps back even when standing still and shooting.
+const RECOIL_FRICTION := 380.0
 
 @onready var head_sprite: Sprite2D = $HeadSprite
 @onready var body_sprite: AnimatedSprite2D = $YSortRoot/BodySprite
@@ -26,6 +29,7 @@ var is_shooting: bool = false
 var is_alive: bool = true
 var head_textures: Dictionary = {}
 var auto_aim_dir: Vector2 = Vector2.ZERO  # populated by auto-aim each frame
+var recoil_vel: Vector2 = Vector2.ZERO   # decoupled from movement velocity
 
 
 func _ready() -> void:
@@ -55,12 +59,27 @@ func _physics_process(delta: float) -> void:
 	_read_keyboard_input()
 	_update_auto_aim()
 	_apply_movement(delta)
+	_apply_recoil(delta)
 	_update_facing()
 	_update_animations()
 	_update_tear_spawn_pos()
 	_update_aim_indicator()
 	move_and_slide()
 	z_index = int(global_position.y * 0.1)
+
+
+func _apply_recoil(delta: float) -> void:
+	# recoil_vel is a *push velocity* in px/s but we add it through delta
+	# so it acts like a short impulse-style nudge instead of being
+	# accumulated into `velocity` each frame.  Without the `* delta`
+	# scaling the bump would compound every physics frame and very
+	# quickly slam the player into the nearest wall during sustained fire.
+	if recoil_vel.length() > 1.0:
+		velocity += recoil_vel * delta
+		recoil_vel = recoil_vel.move_toward(
+			Vector2.ZERO, RECOIL_FRICTION * delta)
+	else:
+		recoil_vel = Vector2.ZERO
 
 
 func _update_auto_aim() -> void:
@@ -98,18 +117,31 @@ func _update_aim_indicator() -> void:
 func _draw_aim() -> void:
 	if not is_alive:
 		return
+	if not bool(GameState.get_setting("show_aim", true)):
+		return
 	var dir: Vector2 = shoot_input if shoot_input.length() > 0.1 else \
 		(auto_aim_dir if auto_aim_dir.length() > 0.1 else facing_dir)
 	if dir.length() < 0.1:
 		dir = facing_dir
 	dir = dir.normalized()
-	var color := Color(0.95, 0.95, 1.0, 0.55) if is_shooting else \
-		Color(0.65, 0.65, 0.75, 0.30)
+	var is_auto: bool = (shoot_input.length() < 0.1) and \
+		(auto_aim_dir.length() > 0.1)
+	var color: Color
+	if is_shooting:
+		color = Color(1.0, 1.0, 1.0, 0.85)
+	elif is_auto:
+		color = Color(1.0, 0.65, 0.30, 0.75)  # orange = auto-aim lock
+	else:
+		color = Color(0.75, 0.75, 0.85, 0.40)
 	var origin := Vector2(0, -6)
 	var end := origin + dir * AIM_LINE_LEN
-	aim_indicator.draw_line(origin, end, color, 2.0, true)
-	# Crosshair at the end of the line.
-	aim_indicator.draw_circle(end, 4.0, color)
+	# Outline
+	aim_indicator.draw_line(origin, end,
+		Color(0, 0, 0, color.a * 0.6), 5.0, true)
+	aim_indicator.draw_line(origin, end, color, 3.0, true)
+	# Crosshair at the tip.
+	aim_indicator.draw_circle(end, 7.0, Color(0, 0, 0, color.a * 0.5))
+	aim_indicator.draw_circle(end, 5.0, color)
 	aim_indicator.draw_circle(end, 2.0, Color(1, 1, 1, color.a))
 
 
@@ -224,8 +256,11 @@ func _shoot_tear() -> void:
 	var lifetime: float = GameState.compute_tear_lifetime()
 	if t.has_method("launch"):
 		t.launch(dir, GameState.player_damage, spd, lifetime, true)
-	# Recoil — slight backward push, mimics weapon kick.
-	velocity -= dir * GameState.recoil_strength * 0.5
+	# Recoil — visible backward push that decays over a few frames.
+	recoil_vel += -dir * GameState.recoil_strength
+	# Cap so rapid fire doesn't slam the player into walls.
+	if recoil_vel.length() > GameState.recoil_strength * 1.8:
+		recoil_vel = recoil_vel.normalized() * GameState.recoil_strength * 1.8
 	AudioManager.play_sfx("tear_shoot")
 	GameState.charge_active_item()
 	EventBus.player_shot.emit(dir)

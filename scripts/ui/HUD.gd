@@ -27,7 +27,21 @@ func _ready() -> void:
 	GameState.keys_changed.connect(func(n): key_label.text = str(n))
 	GameState.active_item_changed.connect(_on_active_item_changed)
 	GameState.active_charge_changed.connect(_on_active_charge_changed)
+	_apply_mcpe_style()
 	_refresh_all()
+
+
+func _apply_mcpe_style() -> void:
+	# Warm parchment palette for HUD labels — closer to MCPE / Isaac UI feel.
+	var warm := Color(0.98, 0.92, 0.74)
+	for lbl in [coin_label, bomb_label, key_label, floor_label]:
+		if lbl == null:
+			continue
+		lbl.add_theme_color_override("font_color", warm)
+		lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+		lbl.add_theme_constant_override("shadow_offset_x", 2)
+		lbl.add_theme_constant_override("shadow_offset_y", 2)
+		lbl.add_theme_font_size_override("font_size", 22)
 
 
 func _load(p: String):
