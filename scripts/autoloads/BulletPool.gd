@@ -40,8 +40,13 @@ func _prepare(node: Node) -> void:
 
 # ── Player tears ──────────────────────────────────────────────────────────
 func get_tear() -> Node:
+	# Prefer the explicit availability flag (_pooled) that Tear sets in
+	# its lifecycle.  Fall back to `not visible` for backwards-compat with
+	# any non-Tear nodes that happen to live in the pool.
 	for t in _tears:
-		if is_instance_valid(t) and not t.visible:
+		if not is_instance_valid(t):
+			continue
+		if _is_pool_available(t):
 			return t
 	# Expand pool if everything is busy.
 	if _tear_scene == null:
@@ -65,7 +70,9 @@ func return_tear(t: Node) -> void:
 # ── Enemy bullets ─────────────────────────────────────────────────────────
 func get_enemy_bullet() -> Node:
 	for b in _enemy:
-		if is_instance_valid(b) and not b.visible:
+		if not is_instance_valid(b):
+			continue
+		if _is_pool_available(b):
 			return b
 	if _enemy_scene == null:
 		_enemy_scene = load("res://scenes/projectiles/EnemyBullet.tscn")
@@ -83,3 +90,15 @@ func return_enemy_bullet(b: Node) -> void:
 	b.set_physics_process(false)
 	if b is Node2D:
 		b.global_position = Vector2(-9999, -9999)
+
+
+func _is_pool_available(n: Node) -> bool:
+	# Tear.gd exposes both a `_pooled` property and an `is_available()`
+	# method.  Use the method when present so subclassed bullets can
+	# customise the rule; fall back to the property; fall back to
+	# `not visible` for safety.
+	if n.has_method("is_available"):
+		return bool(n.call("is_available"))
+	if "_pooled" in n:
+		return bool(n.get("_pooled"))
+	return not n.visible

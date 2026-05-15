@@ -48,8 +48,34 @@ func _ready() -> void:
 	contact_box.set_meta("damage", contact_damage)
 	hp_bar.max_value = max_hp
 	hp_bar.value = current_hp
-	hp_bar.visible = false
+	hp_bar.visible = false  # hidden until first damage, then stays.
+	_style_hp_bar()
 	EventBus.enemy_spawned.emit(self)
+
+
+func _style_hp_bar() -> void:
+	# Make the bar pop visually so the player can tell when an enemy is
+	# nearly dead.  We override the built-in styleboxes with two flat
+	# colours: a dark backdrop and a vivid red fill.  No theme is needed.
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.10, 0.06, 0.06, 0.85)
+	bg.border_width_left = 1
+	bg.border_width_right = 1
+	bg.border_width_top = 1
+	bg.border_width_bottom = 1
+	bg.border_color = Color(0, 0, 0, 0.9)
+	bg.corner_radius_top_left = 2
+	bg.corner_radius_top_right = 2
+	bg.corner_radius_bottom_left = 2
+	bg.corner_radius_bottom_right = 2
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = Color(0.93, 0.20, 0.18, 1.0)
+	fg.corner_radius_top_left = 2
+	fg.corner_radius_top_right = 2
+	fg.corner_radius_bottom_left = 2
+	fg.corner_radius_bottom_right = 2
+	hp_bar.add_theme_stylebox_override("background", bg)
+	hp_bar.add_theme_stylebox_override("fill", fg)
 
 
 func _on_ready_override() -> void:
@@ -101,12 +127,11 @@ func take_damage(amount: float) -> void:
 
 
 func _show_hp_bar() -> void:
+	# Once damaged, the HP bar stays visible until the enemy dies. This
+	# matches Isaac/MCPE feel and lets the player track progress without
+	# having to keep re-hitting just to peek at HP.
 	hp_bar.visible = true
 	hp_bar.value = current_hp
-	var t := get_tree().create_timer(2.0)
-	t.timeout.connect(func():
-		if is_instance_valid(self):
-			hp_bar.visible = false)
 
 
 func _apply_knockback_from_player() -> void:
@@ -163,5 +188,12 @@ func _spawn_drop() -> void:
 	var pickup := load(scene_path).instantiate() as Node2D
 	if pickup == null:
 		return
+	# Tell the pickup to spring outward from the corpse so loot doesn't
+	# stack on the same tile and is obviously connected to the kill.
+	var dir: Vector2 = Vector2.from_angle(randf() * TAU)
+	if "pop_direction" in pickup:
+		pickup.set("pop_direction", dir)
+	if "pop_strength" in pickup:
+		pickup.set("pop_strength", randf_range(70.0, 130.0))
 	get_parent().add_child(pickup)
 	pickup.global_position = global_position

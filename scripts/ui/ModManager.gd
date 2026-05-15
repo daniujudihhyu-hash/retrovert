@@ -19,6 +19,8 @@ extends Control
 @onready var templates_btn: Button = $TopBar/TemplatesButton
 @onready var back_btn: Button = $TopBar/BackButton
 @onready var docs_btn: Button = $TopBar/DocsButton
+@onready var keygen_btn: Button = $TopBar/KeyGenButton
+@onready var conflicts_btn: Button = $TopBar/ConflictsButton
 @onready var file_dialog: FileDialog = $FileDialog
 
 var _selected_uuid: String = ""
@@ -43,6 +45,10 @@ func _ready() -> void:
 	templates_btn.pressed.connect(_on_templates)
 	back_btn.pressed.connect(_on_back)
 	docs_btn.pressed.connect(_on_docs)
+	if keygen_btn:
+		keygen_btn.pressed.connect(_on_keygen)
+	if conflicts_btn:
+		conflicts_btn.pressed.connect(_on_conflicts)
 	file_dialog.file_selected.connect(_on_file_selected)
 	EventBus.mod_loaded.connect(func(_id): _refresh_list())
 	EventBus.mod_unloaded.connect(func(_id): _refresh_list())
@@ -68,7 +74,8 @@ func _apply_mcpe_style() -> void:
 	var sb_p := sb.duplicate()
 	sb_p.bg_color = Color(0.14, 0.10, 0.07)
 	for b in [enable_btn, export_btn, uninstall_btn, open_folder_btn,
-			import_btn, reload_btn, templates_btn, back_btn, docs_btn]:
+			import_btn, reload_btn, templates_btn, back_btn, docs_btn,
+			keygen_btn, conflicts_btn]:
 		if b == null: continue
 		b.add_theme_stylebox_override("normal", sb.duplicate())
 		b.add_theme_stylebox_override("hover", sb_h.duplicate())
@@ -257,3 +264,44 @@ func _show_toast(text: String) -> void:
 	var t := create_tween()
 	t.tween_interval(2.0)
 	t.tween_callback(l.queue_free)
+
+
+# ──── Key generator ────────────────────────────────────────────────────────
+func _on_keygen() -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = "Новый UUID для мода"
+	dlg.dialog_text = (
+		"Сгенерированы 3 варианта (вставьте в mod.json -> uuid):\n\n" +
+		"1. " + ModLoader.generate_uuid() + "\n\n" +
+		"2. " + ModLoader.generate_uuid() + "\n\n" +
+		"3. " + ModLoader.generate_uuid()
+	)
+	dlg.min_size = Vector2i(560, 240)
+	add_child(dlg)
+	dlg.popup_centered()
+	dlg.confirmed.connect(dlg.queue_free)
+
+
+# ──── Conflict detection ───────────────────────────────────────────────────
+func _on_conflicts() -> void:
+	var by_id: Dictionary = {}
+	var conflicts: Array = []
+	for info in ModLoader.list_installed():
+		var key: String = String(info.id)
+		if by_id.has(key):
+			conflicts.append("%s : %s vs %s" % [
+				key, by_id[key].name, info.name])
+		else:
+			by_id[key] = info
+	var msg: String = ""
+	if conflicts.is_empty():
+		msg = "Конфликтов не обнаружено. (" + str(by_id.size()) + " модов)"
+	else:
+		msg = "Найдены конфликты id:\n\n" + "\n".join(conflicts)
+	var dlg := AcceptDialog.new()
+	dlg.title = "Проверка конфликтов"
+	dlg.dialog_text = msg
+	dlg.min_size = Vector2i(560, 240)
+	add_child(dlg)
+	dlg.popup_centered()
+	dlg.confirmed.connect(dlg.queue_free)
