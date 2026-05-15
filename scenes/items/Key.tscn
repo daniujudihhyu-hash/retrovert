@@ -7,6 +7,7 @@
 radius = 8.0
 
 [node name="Key" type="Area2D"]
+scale = Vector2(1.7, 1.7)
 script = ExtResource("1_p")
 kind = "key"
 amount = 1.0

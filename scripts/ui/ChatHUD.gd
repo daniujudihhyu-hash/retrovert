@@ -13,6 +13,9 @@ extends Control
 
 const VISIBLE_LINES := 5
 const MAX_IN_DOM := 80
+# Chat overlay max height in viewport px.  Was 210 — too tall and blocked
+# almost the entire top of the play area.  140 keeps 5 lines visible
+# while leaving the room clearly readable underneath.
 
 const KIND_COLORS := {
 	"info":   Color(0.96, 0.96, 0.96, 1.0),
@@ -51,7 +54,7 @@ func _ready() -> void:
 	offset_left = 8
 	offset_right = -8
 	offset_top = 8
-	offset_bottom = 210
+	offset_bottom = 140
 	# We accept pointer events for scrolling but never block input below
 	# (we only listen, we don't consume clicks outside the panel).
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -101,7 +104,7 @@ func _ready() -> void:
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size = Vector2(0, 150)
+	_scroll.custom_minimum_size = Vector2(0, 90)
 	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(_scroll)
 

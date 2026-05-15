@@ -26,6 +26,7 @@ radius = 14.0
 radius = 14.0
 
 [node name="LarryJr" type="CharacterBody2D"]
+scale = Vector2(1.8, 1.8)
 script = ExtResource("1_s")
 collision_layer = 4
 collision_mask = 65

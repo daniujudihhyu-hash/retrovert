@@ -55,6 +55,7 @@ radius = 12.0
 radius = 12.0
 
 [node name="Gaper" type="CharacterBody2D"]
+scale = Vector2(1.7, 1.7)
 script = ExtResource("1_s")
 collision_layer = 4
 collision_mask = 65

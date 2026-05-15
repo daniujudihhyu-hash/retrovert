@@ -23,14 +23,28 @@ var _right_origin: Vector2 = Vector2.ZERO
 var player: Node = null
 
 
+var _touch_seen: bool = false
+
+
 func _ready() -> void:
 	left_bg.visible = false
 	left_knob.visible = false
 	right_bg.visible = false
 	right_knob.visible = false
+	# The bomb / active-item buttons are only relevant on touch devices.
+	# On desktop they showed up as two big red circles at the bottom
+	# which the user (rightly) called out as confusing UI pollution.
+	# Start hidden — we'll reveal them the first time a screen-touch
+	# event arrives.  Mouse-driven sessions stay clean.
+	_set_buttons_visible(false)
 	bomb_btn.pressed.connect(_on_bomb_pressed)
 	item_btn.pressed.connect(_on_item_pressed)
 	EventBus.player_spawned.connect(_on_player_spawned)
+
+
+func _set_buttons_visible(v: bool) -> void:
+	bomb_btn.visible = v
+	item_btn.visible = v
 
 
 func _on_player_spawned(p: Node) -> void:
@@ -49,6 +63,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
+	# Godot emulates ScreenTouch from mouse clicks when
+	# `pointing/emulate_touch_from_mouse` is on — we *want* that for
+	# the joysticks to feel right on desktop, but the bomb / active-item
+	# buttons are touch-only HUD and shouldn't pop up just because the
+	# player clicked the mouse anywhere.
+	var real_touch: bool = OS.has_feature("mobile") or \
+		DisplayServer.is_touchscreen_available()
+	if not _touch_seen and event.pressed and real_touch:
+		_touch_seen = true
+		_set_buttons_visible(true)
 	var pos: Vector2 = event.position
 	if event.pressed:
 		if _is_in_zone(pos, left_zone) and _left_touch < 0:

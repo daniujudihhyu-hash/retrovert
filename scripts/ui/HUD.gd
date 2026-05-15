@@ -8,6 +8,8 @@ extends CanvasLayer
 @onready var key_label: Label = $TopLeft/Counters/KeyRow/Label
 @onready var active_icon: TextureRect = $BottomLeft/ActiveItemSlot/Icon
 @onready var active_charge: ProgressBar = $BottomLeft/ActiveItemSlot/Charge
+@onready var active_slot: Control = $BottomLeft/ActiveItemSlot
+@onready var bottom_left: Control = $BottomLeft
 @onready var floor_label: Label = $TopRight/FloorLabel
 
 var HEART_FULL: Texture2D
@@ -27,8 +29,12 @@ func _ready() -> void:
 	GameState.keys_changed.connect(func(n): key_label.text = str(n))
 	GameState.active_item_changed.connect(_on_active_item_changed)
 	GameState.active_charge_changed.connect(_on_active_charge_changed)
+	# The active-item slot is only meaningful once the player picks one
+	# up.  Showing an empty parchment frame in the corner of every room
+	# made the HUD look broken — hide the entire slot until needed.
 	_apply_mcpe_style()
 	_refresh_all()
+	_update_active_slot_visibility()
 
 
 func _apply_mcpe_style() -> void:
@@ -92,12 +98,20 @@ func _on_hp_changed(current: float, maximum: float, soul: float) -> void:
 func _on_active_item_changed(id: String) -> void:
 	if id == "":
 		active_icon.texture = null
+		_update_active_slot_visibility()
 		return
 	var def := ItemDatabase.get_def(id)
 	if def == null:
 		return
 	if def.icon_path != "" and ResourceLoader.exists(def.icon_path):
 		active_icon.texture = load(def.icon_path)
+	_update_active_slot_visibility()
+
+
+func _update_active_slot_visibility() -> void:
+	var has_item: bool = GameState.active_item != ""
+	if active_slot:
+		active_slot.visible = has_item
 
 
 func _on_active_charge_changed(charge: int, charge_max: int) -> void:

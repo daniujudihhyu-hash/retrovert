@@ -19,6 +19,12 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	_apply_visual()
 	_face_direction()
+	# Subtle idle pulse so closed/locked doors read as *interactive* rather
+	# than just background tile decoration.  When the door is later
+	# unlocked we tween to fully opaque and play a flash so the player
+	# can see exactly which exits opened.
+	if sprite:
+		sprite.modulate = Color(0.78, 0.78, 0.78, 1.0)
 
 
 func _face_direction() -> void:
@@ -49,6 +55,22 @@ func unlock() -> void:
 	is_locked = false
 	is_open = true
 	_apply_visual()
+	_play_open_animation()
+
+
+func _play_open_animation() -> void:
+	if sprite == null:
+		return
+	# Quick flash + scale-bump so an unlocking door is impossible to miss.
+	var t := create_tween()
+	t.set_parallel(true)
+	sprite.modulate = Color(2.0, 1.8, 1.2, 1.0)
+	t.tween_property(sprite, "modulate",
+		Color(1.0, 1.0, 1.0, 1.0), 0.35)
+	var base: Vector2 = sprite.scale
+	sprite.scale = base * 1.18
+	t.tween_property(sprite, "scale", base, 0.30)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func require_key(req: bool) -> void:

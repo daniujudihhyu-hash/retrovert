@@ -8,7 +8,7 @@ extends CharacterBody2D
 
 const FRICTION := 1100.0
 const ACCEL_MULT := 16.0
-const AIM_LINE_LEN := 110.0
+const AIM_LINE_LEN := 60.0
 # Recoil is held in a separate velocity slot and decays slowly so the
 # player visibly bumps back even when standing still and shooting.
 const RECOIL_FRICTION := 380.0
@@ -30,6 +30,8 @@ var is_alive: bool = true
 var head_textures: Dictionary = {}
 var auto_aim_dir: Vector2 = Vector2.ZERO  # populated by auto-aim each frame
 var recoil_vel: Vector2 = Vector2.ZERO   # decoupled from movement velocity
+var hurt_knockback: Vector2 = Vector2.ZERO  # one-shot push when damaged
+const HURT_KNOCKBACK_FRICTION := 900.0
 
 
 func _ready() -> void:
@@ -60,12 +62,22 @@ func _physics_process(delta: float) -> void:
 	_update_auto_aim()
 	_apply_movement(delta)
 	_apply_recoil(delta)
+	_apply_hurt_knockback(delta)
 	_update_facing()
 	_update_animations()
 	_update_tear_spawn_pos()
 	_update_aim_indicator()
 	move_and_slide()
 	z_index = int(global_position.y * 0.1)
+
+
+func _apply_hurt_knockback(delta: float) -> void:
+	if hurt_knockback.length() > 4.0:
+		velocity += hurt_knockback * delta
+		hurt_knockback = hurt_knockback.move_toward(
+			Vector2.ZERO, HURT_KNOCKBACK_FRICTION * delta)
+	else:
+		hurt_knockback = Vector2.ZERO
 
 
 func _apply_recoil(delta: float) -> void:
@@ -119,10 +131,14 @@ func _draw_aim() -> void:
 		return
 	if not bool(GameState.get_setting("show_aim", true)):
 		return
+	# Only show the aim line when the player is actually shooting / has
+	# an auto-aim target.  Drawing a permanent crosshair pointing in
+	# `facing_dir` made the player look like they had a giant spear
+	# attached even while standing still — not ideal.
 	var dir: Vector2 = shoot_input if shoot_input.length() > 0.1 else \
-		(auto_aim_dir if auto_aim_dir.length() > 0.1 else facing_dir)
+		(auto_aim_dir if auto_aim_dir.length() > 0.1 else Vector2.ZERO)
 	if dir.length() < 0.1:
-		dir = facing_dir
+		return
 	dir = dir.normalized()
 	var is_auto: bool = (shoot_input.length() < 0.1) and \
 		(auto_aim_dir.length() > 0.1)
@@ -295,6 +311,7 @@ func _on_hurt_area_entered(area: Area2D) -> void:
 		var dmg: float = 1.0
 		if area.has_meta("damage"):
 			dmg = float(area.get_meta("damage"))
+		_apply_hurt_knockback_from(area.global_position)
 		take_damage(dmg)
 
 
@@ -302,7 +319,18 @@ func _on_hurt_body_entered(body: Node) -> void:
 	if is_invincible or not is_alive:
 		return
 	if body.is_in_group("enemy"):
+		if body is Node2D:
+			_apply_hurt_knockback_from((body as Node2D).global_position)
 		take_damage(1.0)
+
+
+func _apply_hurt_knockback_from(source_pos: Vector2) -> void:
+	var dir: Vector2 = (global_position - source_pos)
+	if dir.length() < 0.1:
+		dir = facing_dir * -1.0
+	else:
+		dir = dir.normalized()
+	hurt_knockback = dir * 700.0
 
 
 func take_damage(amount: float) -> void:
