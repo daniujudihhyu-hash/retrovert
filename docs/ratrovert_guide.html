@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>RatRovert — справочник мода и RatScript</title>
+<style>
+  :root {
+    --bg: #0f0a08;
+    --bg-2: #1a1310;
+    --panel: #261a14;
+    --line: #4a341f;
+    --gold: #f3c969;
+    --gold-2: #ffd97a;
+    --text: #efe6d2;
+    --text-mute: #c3b89f;
+    --link: #ffb84a;
+    --ok: #80e08e;
+    --warn: #ff8855;
+    --err: #ff5b5b;
+    --mod: #ffc36b;
+    --code-bg: #14100c;
+  }
+  * { box-sizing: border-box }
+  html, body { margin: 0; padding: 0 }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Roboto", "Helvetica Neue", system-ui, sans-serif;
+    line-height: 1.55;
+    font-size: 16px;
+  }
+  header {
+    background: linear-gradient(180deg, #2a1b13 0%, #1a1310 100%);
+    padding: 28px 32px 22px;
+    border-bottom: 2px solid var(--line);
+  }
+  header h1 {
+    margin: 0;
+    color: var(--gold);
+    font-size: 30px;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0 #0008;
+  }
+  header p { margin: 6px 0 0; color: var(--text-mute); max-width: 880px }
+  .wrap {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 22px 24px 80px;
+  }
+  nav.toc {
+    position: sticky; top: 12px;
+    align-self: start;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+  nav.toc h3 {
+    margin: 0 0 8px; color: var(--gold-2); font-size: 14px;
+    text-transform: uppercase; letter-spacing: 1.2px;
+  }
+  nav.toc a {
+    display: block;
+    color: var(--text-mute);
+    text-decoration: none;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  nav.toc a:hover { background: #3a261a; color: var(--gold-2) }
+  main { min-width: 0 }
+  section { margin-bottom: 32px }
+  section h2 {
+    color: var(--gold-2);
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 6px;
+    margin-top: 0;
+    font-size: 22px;
+  }
+  section h3 {
+    color: var(--gold);
+    margin-top: 22px;
+    font-size: 18px;
+  }
+  code, pre {
+    font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 14px;
+  }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--gold-2);
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    border-radius: 6px;
+    overflow-x: auto;
+    color: var(--text);
+  }
+  pre .kw  { color: #ff89bb; }
+  pre .str { color: #a8e0a0; }
+  pre .num { color: #ffb672; }
+  pre .com { color: #6f7a6f; font-style: italic; }
+  pre .fn  { color: #80c8ff; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+  th { background: #3a2618; color: var(--gold-2); font-weight: 600 }
+  tr:last-child td { border-bottom: none }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .card {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .card h4 { margin: 0 0 6px; color: var(--gold); font-size: 16px }
+  .card p { margin: 0; color: var(--text-mute); font-size: 14px }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-right: 4px;
+  }
+  .pill.ok { background: #1a3a1a; color: var(--ok); }
+  .pill.warn { background: #3a2a1a; color: var(--warn); }
+  .pill.err { background: #3a1a1a; color: var(--err); }
+  .pill.mod { background: #3a2a14; color: var(--mod); }
+  .ascii-preview {
+    background: #0a0807;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    color: #b6a989;
+    padding: 14px;
+    overflow-x: auto;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: pre;
+  }
+  details {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 8px 0;
+  }
+  details summary {
+    cursor: pointer;
+    color: var(--gold-2);
+    font-weight: 600;
+  }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0 }
+  a { color: var(--link) }
+  .note { background: #2c1f12; border-left: 4px solid var(--gold); padding: 10px 14px; border-radius: 4px; margin: 10px 0 }
+  .note.warn { border-left-color: var(--warn) }
+  .note.err { border-left-color: var(--err) }
+  @media (max-width: 880px) {
+    .wrap { grid-template-columns: 1fr }
+    nav.toc { position: static; max-height: none }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RatRovert — справочник мода и RatScript</h1>
+  <p>
+    Полный гайд по моддингу <b>RatRovert</b> — top-down rogue-lite
+    в стиле «The Binding of Isaac», написанной на Godot 4.6.2.
+    Этот документ описывает структуру модов, синтаксис языка
+    <code>RatScript</code>, доступные API-команды, события и образцы
+    кода.
+  </p>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <h3>Содержание</h3>
+    <a href="#intro">1. Введение</a>
+    <a href="#preview">2. Превью игры</a>
+    <a href="#structure">3. Структура мода</a>
+    <a href="#manifest">4. Манифест mod.json</a>
+    <a href="#uuid">5. UUID и генератор ключей</a>
+    <a href="#install">6. Установка / экспорт</a>
+    <a href="#syntax">7. Синтаксис RatScript</a>
+    <a href="#types">8. Типы данных</a>
+    <a href="#control">9. Управляющие конструкции</a>
+    <a href="#funcs">10. Функции</a>
+    <a href="#api">11. Глобальные команды (API)</a>
+    <a href="#state">12. state — игровое состояние</a>
+    <a href="#events">13. on / emit — события</a>
+    <a href="#items">14. Регистрация предметов</a>
+    <a href="#entities">15. Враги и сущности</a>
+    <a href="#camera">16. Камера и эффекты</a>
+    <a href="#math">17. Математика</a>
+    <a href="#chat">18. Чат</a>
+    <a href="#files">19. Файлы (sandbox)</a>
+    <a href="#commands">20. Полный список команд</a>
+    <a href="#events_list">21. Список событий</a>
+    <a href="#items_list">22. Список предметов</a>
+    <a href="#templates">23. Шаблоны модов</a>
+    <a href="#cheats">24. Фрагменты-«читы»</a>
+    <a href="#tips">25. Лучшие практики</a>
+    <a href="#faq">26. FAQ</a>
+  </nav>
+
+  <main>
+
+  <section id="intro">
+    <h2>1. Введение</h2>
+    <p>
+      RatRovert — это roguelite-данжен в духе Айзека, но с собственной
+      эстетикой и собственным языком модификаций — <b>RatScript</b>
+      (расширение файлов <code>.rrs</code>). Моды распространяются в
+      виде ZIP-архивов с расширением <code>.retrovert</code>.
+    </p>
+    <p>
+      Поддерживается:
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h4>Свой язык</h4>
+        <p>RatScript: Lua-подобный синтаксис, выполняется
+          tree-walking интерпретатором.</p>
+      </div>
+      <div class="card">
+        <h4>Hot reload</h4>
+        <p>Включение/отключение модов без перезапуска
+          игры через окно «Менеджер модов».</p>
+      </div>
+      <div class="card">
+        <h4>Песочница</h4>
+        <p>Каждый мод изолирован: файлы пишутся только
+          внутри своей папки <code>user://mods/&lt;uuid&gt;</code>.</p>
+      </div>
+      <div class="card">
+        <h4>UUID-ключи</h4>
+        <p>Генератор fancy-UUID в стиле Minecraft —
+          встроен в менеджер модов.</p>
+      </div>
+      <div class="card">
+        <h4>События</h4>
+        <p>15+ сигналов EventBus можно слушать через
+          <code>on("event_name")</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Чат</h4>
+        <p>Лог-оверлей сверху экрана — моды отправляют
+          сообщения от имени NPC / системы.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="preview">
+    <h2>2. Превью игры</h2>
+    <p>Схематичный вид одной комнаты в стиле ASCII:</p>
+    <pre class="ascii-preview">┌────────────────[ дверь ]──────────────────┐
+│  ::::: пол ::::: пол ::::: пол ::::::::   │
+│  ::::: пол ::::: пол ::::: пол ::::::::   │
+│  ::::: пол ::::: пол ::::: пол ::::::::   │
+[дв]                  () игрок              [дв]
+│  :::::                                    │
+│  :::::    👾 враг        💎 предмет       │
+│  ::::: пол ::::: пол ::::: пол ::::::::   │
+└────────────────[ дверь ]──────────────────┘</pre>
+    <ul>
+      <li><b>Камера</b> — статичная, по одной комнате на экран
+        (1280×720).</li>
+      <li><b>Управление</b> — twin-stick. WASD двигает,
+        стрелки стреляют. На мобиле — два виртуальных стика.</li>
+      <li><b>Автоприцел</b> — включён по умолчанию: если не
+        зажимать стрелки, башка целится в ближайшего врага.</li>
+      <li><b>Двери</b> — заперты, пока в комнате есть враги.
+        Когда комната зачищена, двери открываются и можно
+        пройти к следующей.</li>
+    </ul>
+  </section>
+
+  <section id="structure">
+    <h2>3. Структура мода</h2>
+    <p>Файл <code>my_mod.retrovert</code> — это просто ZIP:</p>
+<pre>my_mod.retrovert
+├── <b>mod.json</b>          манифест (обязательно)
+├── icon.png            64×64 иконка
+├── README.md           описание
+├── scripts/
+│   └── main.rrs        точка входа
+├── assets/
+│   ├── sprites/        текстуры (опционально)
+│   └── audio/          звуки (опционально)
+└── data/
+    └── items.json      декларативные предметы</pre>
+  </section>
+
+  <section id="manifest">
+    <h2>4. Манифест mod.json</h2>
+<pre>{
+  <span class="str">"id"</span>:          <span class="str">"rusty_bomb"</span>,
+  <span class="str">"uuid"</span>:        <span class="str">"64ffjbhk:6yddmh&amp;name+7890$.1"</span>,
+  <span class="str">"name"</span>:        <span class="str">"Ржавая бомба"</span>,
+  <span class="str">"version"</span>:     <span class="str">"1.0.0"</span>,
+  <span class="str">"author"</span>:      <span class="str">"player1"</span>,
+  <span class="str">"description"</span>: <span class="str">"Добавляет ржавую бомбу с уроном x2"</span>,
+  <span class="str">"entry"</span>:       <span class="str">"scripts/main.rrs"</span>,
+  <span class="str">"tags"</span>:        [<span class="str">"items"</span>, <span class="str">"bombs"</span>],
+  <span class="str">"dependencies"</span>: []
+}</pre>
+    <p>Все поля кроме <code>id</code> необязательны: ModLoader
+      сгенерирует UUID автоматически, если поле пустое.</p>
+  </section>
+
+  <section id="uuid">
+    <h2>5. UUID и генератор ключей</h2>
+    <p>UUID моды используют «fancy»-формат:</p>
+    <pre>&lt;8 hex&gt;:&lt;6 mixed&gt;&amp;name+&lt;4 digits&gt;%&lt;symbol&gt;.&lt;1-2&gt;
+например:  64ffjbhk:6yddmh&amp;name+7890%$.1</pre>
+    <p>
+      Сгенерировать новый UUID можно прямо в игре:
+      <b>Главное меню → Моды → «Сгенерировать ключ»</b> или вручную
+      через <code>ModLoader.generate_uuid()</code>.
+    </p>
+    <div class="note">
+      Сохраняйте UUID в <code>mod.json</code>, чтобы при
+      переустановке мода игроки сохранили прогресс/настройки
+      внутри мода.
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>6. Установка / экспорт</h2>
+    <p><span class="pill ok">импорт</span>
+      Главное меню → Моды → «Импорт» → выберите
+      <code>.retrovert</code>. Файл будет распакован в
+      <code>user://mods/&lt;uuid&gt;/</code>.</p>
+    <p><span class="pill ok">экспорт</span> на странице мода
+      нажмите «Экспорт» — получите
+      <code>user://exported_&lt;id&gt;.retrovert</code>.</p>
+    <p><span class="pill warn">конфликты</span> кнопка
+      «Конфликты» проверяет два мода с одинаковым
+      <code>id</code> — в этом случае второй переопределит
+      первый. Используйте уникальные id.</p>
+  </section>
+
+  <section id="syntax">
+    <h2>7. Синтаксис RatScript</h2>
+<pre><span class="com">-- комментарий</span>
+<span class="kw">let</span> x = <span class="num">10</span>                <span class="com">-- immutable</span>
+<span class="kw">var</span> y = <span class="fn">vec</span>(<span class="num">0</span>, <span class="num">0</span>)         <span class="com">-- mutable</span>
+
+<span class="kw">func</span> <span class="fn">add</span>(a, b)
+    <span class="kw">return</span> a + b
+<span class="kw">end</span>
+
+<span class="kw">if</span> x &gt; <span class="num">5</span> <span class="kw">then</span>
+    <span class="fn">log</span>(<span class="str">"big"</span>)
+<span class="kw">elseif</span> x == <span class="num">5</span> <span class="kw">then</span>
+    <span class="fn">log</span>(<span class="str">"five"</span>)
+<span class="kw">else</span>
+    <span class="fn">log</span>(<span class="str">"small"</span>)
+<span class="kw">end</span>
+
+<span class="kw">while</span> x &gt; <span class="num">0</span> <span class="kw">do</span>
+    x = x - <span class="num">1</span>
+<span class="kw">end</span>
+
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="num">10</span>) <span class="kw">do</span>
+    <span class="fn">log</span>(i)
+<span class="kw">end</span>
+
+<span class="fn">on</span>(<span class="str">"enemy_died"</span>) <span class="kw">func</span>(pos, type)
+    state.<span class="fn">add_coins</span>(<span class="num">1</span>)
+<span class="kw">end</span></pre>
+  </section>
+
+  <section id="types">
+    <h2>8. Типы данных</h2>
+    <table>
+      <tr><th>Тип</th><th>Литерал</th><th>Примеры</th></tr>
+      <tr><td>число</td><td>3, 4.5, -2e3</td><td><code>let n = 42</code></td></tr>
+      <tr><td>строка</td><td>"hello" / 'world'</td><td><code>log("hi: " + name)</code></td></tr>
+      <tr><td>булево</td><td>true / false</td><td><code>let ok = true</code></td></tr>
+      <tr><td>nil</td><td>nil</td><td><code>if v == nil then …</code></td></tr>
+      <tr><td>массив</td><td>[1, 2, 3]</td><td><code>let xs = [1, "a"]</code></td></tr>
+      <tr><td>словарь</td><td>{ key = val }</td><td><code>{name = "fly", hp = 1}</code></td></tr>
+      <tr><td>вектор</td><td>vec(x, y)</td><td><code>let p = vec(64, 32)</code></td></tr>
+      <tr><td>функция</td><td>func() … end</td><td>значение первого класса</td></tr>
+    </table>
+  </section>
+
+  <section id="control">
+    <h2>9. Управляющие конструкции</h2>
+    <h3>if / elseif / else</h3>
+<pre><span class="kw">if</span> hp &lt; <span class="num">2</span> <span class="kw">then</span>
+    <span class="fn">log</span>(<span class="str">"low hp"</span>)
+<span class="kw">elseif</span> hp &lt; <span class="num">5</span> <span class="kw">then</span>
+    <span class="fn">log</span>(<span class="str">"meh"</span>)
+<span class="kw">else</span>
+    <span class="fn">log</span>(<span class="str">"ok"</span>)
+<span class="kw">end</span></pre>
+    <h3>while / for / break / continue</h3>
+<pre><span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="num">5</span>) <span class="kw">do</span>
+    <span class="kw">if</span> i == <span class="num">3</span> <span class="kw">then</span> <span class="kw">break</span> <span class="kw">end</span>
+    <span class="fn">log</span>(i)
+<span class="kw">end</span></pre>
+  </section>
+
+  <section id="funcs">
+    <h2>10. Функции</h2>
+<pre><span class="kw">func</span> <span class="fn">mul</span>(a, b)
+    <span class="kw">return</span> a * b
+<span class="kw">end</span>
+
+<span class="com">-- анонимная функция как значение:</span>
+<span class="kw">let</span> sq = <span class="kw">func</span>(x) <span class="kw">return</span> x * x <span class="kw">end</span>
+<span class="fn">log</span>(<span class="fn">sq</span>(<span class="num">5</span>))     <span class="com">-- 25</span></pre>
+  </section>
+
+  <section id="api">
+    <h2>11. Глобальные команды (API)</h2>
+    <p>Перечислены наиболее часто используемые функции,
+      доступные без префикса.</p>
+    <table>
+      <tr><th>Команда</th><th>Описание</th></tr>
+      <tr><td><code>log(...)</code></td><td>Печатает в консоль Godot и в чат (kind = log)</td></tr>
+      <tr><td><code>print(...)</code></td><td>Алиас log</td></tr>
+      <tr><td><code>chat(sender, text)</code></td><td>Отправляет сообщение в чат-оверлей</td></tr>
+      <tr><td><code>chat_error(text)</code></td><td>Сообщение с подсветкой ошибки</td></tr>
+      <tr><td><code>vec(x, y)</code></td><td>Создаёт Vector2</td></tr>
+      <tr><td><code>range(a, b)</code></td><td>Массив целых [a..b)</td></tr>
+      <tr><td><code>len(v)</code></td><td>Длина строки / массива / словаря</td></tr>
+      <tr><td><code>str(v)</code></td><td>Приведение к строке</td></tr>
+      <tr><td><code>num(v)</code></td><td>Приведение к числу</td></tr>
+      <tr><td><code>on(event_name, fn)</code></td><td>Подписка на событие EventBus</td></tr>
+      <tr><td><code>emit(event_name, ...)</code></td><td>Эмит произвольного события (пользовательского)</td></tr>
+      <tr><td><code>after(seconds, fn)</code></td><td>Запустить fn через N секунд</td></tr>
+      <tr><td><code>every(seconds, fn)</code></td><td>Запускать fn каждые N секунд</td></tr>
+      <tr><td><code>random()</code></td><td>0.0..1.0</td></tr>
+      <tr><td><code>randi(min, max)</code></td><td>Случайное целое</td></tr>
+    </table>
+  </section>
+
+  <section id="state">
+    <h2>12. <code>state</code> — игровое состояние</h2>
+    <p>Прокси к синглтону <code>GameState</code>. Поля
+      читаются как обычные свойства, методы доступны
+      по тем же именам.</p>
+<pre>state.<span class="fn">add_coins</span>(<span class="num">5</span>)
+state.<span class="fn">heal</span>(<span class="num">2</span>)               <span class="com">-- +1 сердце</span>
+state.<span class="fn">heal_soul</span>(<span class="num">2</span>)          <span class="com">-- +1 синее сердце</span>
+state.<span class="fn">damage</span>(<span class="num">1</span>)             <span class="com">-- ударить игрока</span>
+state.<span class="fn">add_bombs</span>(<span class="num">3</span>)
+state.<span class="fn">add_keys</span>(<span class="num">1</span>)
+state.<span class="fn">set</span>(<span class="str">"player_damage"</span>, <span class="num">7.0</span>)  <span class="com">-- любое поле</span>
+<span class="kw">let</span> hp = state.<span class="fn">get</span>(<span class="str">"player_hp"</span>)
+<span class="kw">let</span> dmg = state.player_damage</pre>
+  </section>
+
+  <section id="events">
+    <h2>13. <code>on</code> / <code>emit</code> — события</h2>
+<pre><span class="fn">on</span>(<span class="str">"enemy_died"</span>) <span class="kw">func</span>(pos, type)
+    state.<span class="fn">add_coins</span>(<span class="num">1</span>)
+    <span class="fn">chat</span>(<span class="str">"Тренер"</span>, <span class="str">"+1 монета за " + type</span>)
+<span class="kw">end</span>
+
+<span class="fn">on</span>(<span class="str">"room_cleared"</span>) <span class="kw">func</span>(room_pos)
+    <span class="fn">chat</span>(<span class="str">"Система"</span>, <span class="str">"Комната зачищена!"</span>)
+<span class="kw">end</span>
+
+<span class="fn">on</span>(<span class="str">"boss_died"</span>) <span class="kw">func</span>(room_pos)
+    state.<span class="fn">add_coins</span>(<span class="num">25</span>)
+<span class="kw">end</span></pre>
+    <p>Список встроенных событий см. в разделе <a href="#events_list">21</a>.</p>
+  </section>
+
+  <section id="items">
+    <h2>14. Регистрация предметов</h2>
+<pre>items.<span class="fn">register</span>({
+    id = <span class="str">"rusty_bomb"</span>,
+    name = <span class="str">"Ржавая бомба"</span>,
+    description = <span class="str">"Бомбы наносят x2 урона"</span>,
+    icon = <span class="str">"assets/sprites/bomb_icon.png"</span>,
+    kind = <span class="str">"passive"</span>,
+    on_pickup = <span class="kw">func</span>()
+        state.player_damage = state.player_damage + <span class="num">1</span>
+    <span class="kw">end</span>
+})</pre>
+    <p>Альтернативный декларативный путь — положить файл
+      <code>data/items.json</code> в архив:</p>
+<pre>[
+  {
+    "id":          "rotten_milk",
+    "name":        "Прокисшее молоко",
+    "description": "Слёзы летят быстрее",
+    "icon":        "assets/sprites/items/rotten_milk.png",
+    "kind":        "passive",
+    "modifiers": {
+      "player_tear_speed": "+120"
+    }
+  }
+]</pre>
+  </section>
+
+  <section id="entities">
+    <h2>15. Враги и сущности</h2>
+<pre>entities.<span class="fn">register_enemy</span>({
+    id = <span class="str">"giant_fly"</span>,
+    base_class = <span class="str">"FlyAI"</span>,
+    sprite = <span class="str">"assets/sprites/giant_fly.png"</span>,
+    max_hp = <span class="num">4</span>,
+    move_speed = <span class="num">120</span>,
+    contact_damage = <span class="num">1</span>,
+    drop_chance = <span class="num">0.2</span>
+})
+
+<span class="com">-- Заспаунить мгновенно:</span>
+entities.<span class="fn">spawn</span>(<span class="str">"giant_fly"</span>, <span class="fn">vec</span>(<span class="num">640</span>, <span class="num">360</span>))</pre>
+  </section>
+
+  <section id="camera">
+    <h2>16. Камера и эффекты</h2>
+<pre>camera.<span class="fn">shake</span>(<span class="num">8</span>, <span class="num">0.3</span>)           <span class="com">-- сила, длительность</span>
+camera.<span class="fn">flash</span>(<span class="str">"#ff8855"</span>, <span class="num">0.25</span>) <span class="com">-- цветной фейд</span>
+fx.<span class="fn">spawn</span>(<span class="str">"blood_splatter"</span>, <span class="fn">vec</span>(<span class="num">320</span>, <span class="num">200</span>))</pre>
+  </section>
+
+  <section id="math">
+    <h2>17. Математика</h2>
+    <table>
+      <tr><th>Функция</th><th>Описание</th></tr>
+      <tr><td><code>abs(x)</code></td><td>Абсолютное значение</td></tr>
+      <tr><td><code>min(a, b)</code></td><td>Минимум</td></tr>
+      <tr><td><code>max(a, b)</code></td><td>Максимум</td></tr>
+      <tr><td><code>clamp(x, a, b)</code></td><td>Зажать в [a, b]</td></tr>
+      <tr><td><code>lerp(a, b, t)</code></td><td>Линейная интерполяция</td></tr>
+      <tr><td><code>floor(x), ceil(x), round(x)</code></td><td>Округления</td></tr>
+      <tr><td><code>sqrt(x)</code></td><td>Корень</td></tr>
+      <tr><td><code>sin(x), cos(x), atan2(y, x)</code></td><td>Тригонометрия (радианы)</td></tr>
+      <tr><td><code>pi, tau</code></td><td>Константы</td></tr>
+    </table>
+  </section>
+
+  <section id="chat">
+    <h2>18. Чат</h2>
+<pre><span class="fn">chat</span>(<span class="str">"NPC#23"</span>, <span class="str">"Привет, путник!"</span>)            <span class="com">-- kind = info</span>
+<span class="fn">chat_system</span>(<span class="str">"Сервер"</span>, <span class="str">"Мод загружен"</span>)         <span class="com">-- kind = system</span>
+<span class="fn">chat_error</span>(<span class="str">"Не найден предмет abc"</span>)            <span class="com">-- kind = error</span>
+<span class="fn">chat_mod</span>(<span class="str">"Ржавая бомба"</span>, <span class="str">"v1.0 запущен"</span>)      <span class="com">-- kind = mod</span>
+<span class="fn">chat_enemy</span>(<span class="str">"Босс"</span>, <span class="str">"Ты не пройдёшь!"</span>)         <span class="com">-- kind = enemy</span></pre>
+    <p>
+      Игрок <b>не может писать</b> — чат только читается. Скрыть
+      / показать оверлей: клавиша <code>T</code> или кнопка ▾ в
+      заголовке. Стрелки <code>↑ / ↓</code> листают историю.
+    </p>
+  </section>
+
+  <section id="files">
+    <h2>19. Файлы (sandbox)</h2>
+    <p>Запись и чтение возможны только в папке мода
+      <code>user://mods/&lt;uuid&gt;/</code>.</p>
+<pre>fs.<span class="fn">write</span>(<span class="str">"save.json"</span>, json.<span class="fn">dump</span>({coins = <span class="num">10</span>}))
+<span class="kw">let</span> data = json.<span class="fn">parse</span>(fs.<span class="fn">read</span>(<span class="str">"save.json"</span>))</pre>
+  </section>
+
+  <section id="commands">
+    <h2>20. Полный список команд</h2>
+    <p>Сгруппирован по неймспейсам. Это срез из исходного
+      Interpreter.gd — точный набор может расти от версии к версии.</p>
+
+    <details open><summary>Глобальные</summary>
+      <ul>
+        <li><code>log, print, warn, info, debug, error</code></li>
+        <li><code>chat, chat_system, chat_mod, chat_error, chat_enemy, chat_item</code></li>
+        <li><code>vec, color, range, len, str, num, type_of</code></li>
+        <li><code>on, emit, after, every, cancel</code></li>
+        <li><code>random, randi, randf_range, rand_choice</code></li>
+        <li><code>keys, values, has, push, pop, slice, sort</code></li>
+      </ul>
+    </details>
+
+    <details><summary><code>state.*</code> (GameState)</summary>
+      <ul>
+        <li><code>get(name)</code> / <code>set(name, value)</code> / <code>add(name, n)</code></li>
+        <li><code>add_coins(n), add_bombs(n), add_keys(n)</code></li>
+        <li><code>heal(n), heal_soul(n), damage(n)</code></li>
+        <li><code>charge_active(n), try_use_active()</code></li>
+        <li><code>set_active(item_id, charge_max)</code></li>
+        <li><code>reset_run()</code></li>
+      </ul>
+    </details>
+
+    <details><summary><code>items.*</code></summary>
+      <ul>
+        <li><code>register(table)</code> — passive / active item</li>
+        <li><code>list()</code> — все известные id</li>
+        <li><code>give(id)</code> — выдать игроку</li>
+        <li><code>spawn_pickup(id, pos)</code></li>
+      </ul>
+    </details>
+
+    <details><summary><code>entities.*</code></summary>
+      <ul>
+        <li><code>register_enemy(table)</code></li>
+        <li><code>spawn(id, pos)</code></li>
+        <li><code>list_active()</code> — массив живых врагов</li>
+        <li><code>kill_all(filter?)</code></li>
+      </ul>
+    </details>
+
+    <details><summary><code>camera.* / fx.*</code></summary>
+      <ul>
+        <li><code>camera.shake(strength, duration)</code></li>
+        <li><code>camera.flash(color, duration)</code></li>
+        <li><code>fx.spawn(name, pos)</code></li>
+      </ul>
+    </details>
+
+    <details><summary><code>fs.* / json.*</code></summary>
+      <ul>
+        <li><code>fs.read(path), fs.write(path, str), fs.exists(path)</code></li>
+        <li><code>json.parse(s), json.dump(obj)</code></li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="events_list">
+    <h2>21. Список событий EventBus</h2>
+    <table>
+      <tr><th>Событие</th><th>Аргументы</th><th>Когда</th></tr>
+      <tr><td><code>player_spawned</code></td><td>player</td><td>создан Player</td></tr>
+      <tr><td><code>player_hurt</code></td><td>amount</td><td>игрок получил урон</td></tr>
+      <tr><td><code>player_died</code></td><td>—</td><td>hp == 0</td></tr>
+      <tr><td><code>player_shot</code></td><td>direction</td><td>выпущена слеза</td></tr>
+      <tr><td><code>enemy_spawned</code></td><td>enemy</td><td>заспаунен враг</td></tr>
+      <tr><td><code>enemy_hurt</code></td><td>pos, enemy, amount</td><td>враг получил урон</td></tr>
+      <tr><td><code>enemy_died</code></td><td>pos, type</td><td>враг убит</td></tr>
+      <tr><td><code>boss_died</code></td><td>room_pos</td><td>убит босс уровня</td></tr>
+      <tr><td><code>room_entered</code></td><td>pos, type</td><td>смена комнаты</td></tr>
+      <tr><td><code>room_cleared</code></td><td>room_pos</td><td>все враги мертвы</td></tr>
+      <tr><td><code>room_loaded</code></td><td>room_node</td><td>комната построена</td></tr>
+      <tr><td><code>door_transition</code></td><td>next_pos, from_dir</td><td>игрок входит в дверь</td></tr>
+      <tr><td><code>floor_entered</code></td><td>floor_index</td><td>после босса — новый этаж</td></tr>
+      <tr><td><code>item_picked_up</code></td><td>item_id</td><td>предмет подобран</td></tr>
+      <tr><td><code>impact_effect</code></td><td>pos</td><td>столкновение слезы</td></tr>
+      <tr><td><code>blood_splatter</code></td><td>pos, count</td><td>попадание / смерть</td></tr>
+      <tr><td><code>camera_shake</code></td><td>strength, duration</td><td>тряска камеры</td></tr>
+      <tr><td><code>mod_loaded</code></td><td>uuid</td><td>мод активирован</td></tr>
+      <tr><td><code>mod_unloaded</code></td><td>uuid</td><td>мод отключён</td></tr>
+      <tr><td><code>mod_error</code></td><td>uuid, message</td><td>ошибка интерпретатора</td></tr>
+      <tr><td><code>mods_reloaded</code></td><td>—</td><td>после reload_all</td></tr>
+      <tr><td><code>chat_message</code></td><td>sender, text, kind, id</td><td>любое сообщение в чате</td></tr>
+      <tr><td><code>chat_cleared</code></td><td>—</td><td>чат очищен</td></tr>
+      <tr><td><code>chat_visibility_changed</code></td><td>visible</td><td>скрыт/показан</td></tr>
+    </table>
+  </section>
+
+  <section id="items_list">
+    <h2>22. Список встроенных предметов</h2>
+    <p>Pass = пассивный, Act = активный.</p>
+    <table>
+      <tr><th>ID</th><th>Имя</th><th>Тип</th><th>Эффект</th></tr>
+      <tr><td>rotten_milk</td><td>Прокисшее молоко</td><td>Pass</td><td>+120 скорость слёз</td></tr>
+      <tr><td>rusty_heart</td><td>Ржавое сердце</td><td>Pass</td><td>+1 контейнер HP</td></tr>
+      <tr><td>blood_tear</td><td>Кровавая слеза</td><td>Pass</td><td>+1.5 урон</td></tr>
+      <tr><td>rat_nose</td><td>Крысиный нос</td><td>Pass</td><td>+1 удача, видит ловушки</td></tr>
+      <tr><td>rat_speed</td><td>Крысиная прыть</td><td>Pass</td><td>+30 скорость движения</td></tr>
+      <tr><td>flex_aim</td><td>Гибкий прицел</td><td>Pass</td><td>+90° к FOV</td></tr>
+      <tr><td>hard_aim</td><td>Жёсткий прицел</td><td>Pass</td><td>−дальность, +урон</td></tr>
+      <tr><td>double_shot</td><td>Двойной выстрел</td><td>Pass</td><td>+1 слеза за выстрел</td></tr>
+      <tr><td>sinner_barrier</td><td>Барьер грешника</td><td>Pass</td><td>1 щит каждую комнату</td></tr>
+      <tr><td>abyss_shadow</td><td>Тень бездны</td><td>Pass</td><td>−FOV, тёмный экран</td></tr>
+      <tr><td>hellish_charge</td><td>Адский заряд</td><td>Act</td><td>взрыв вокруг игрока</td></tr>
+      <tr><td>abyss_fan</td><td>Веер бездны</td><td>Act</td><td>веер слёз 180°</td></tr>
+    </table>
+  </section>
+
+  <section id="templates">
+    <h2>23. Шаблоны модов</h2>
+    <p>В архиве <code>res://mods/templates/*.retrovert</code> лежат
+      готовые шаблоны. Установить можно прямо из менеджера —
+      кнопка «Шаблоны».</p>
+    <div class="grid">
+      <div class="card"><h4>item_template</h4>
+        <p>Минимальный мод с одним предметом — пример
+        пассивки и активного эффекта.</p></div>
+      <div class="card"><h4>enemy_template</h4>
+        <p>Новый враг + чат-реплики при появлении и
+        смерти. Хорошее введение в события.</p></div>
+      <div class="card"><h4>event_template</h4>
+        <p>Подписки на 5 разных событий, демонстрация
+          таймеров after/every.</p></div>
+      <div class="card"><h4>chat_template</h4>
+        <p>Группа NPC, которые общаются между собой
+          случайными репликами.</p></div>
+      <div class="card"><h4>cheat_fragments</h4>
+        <p>Готовые фрагменты — бесконечный hp, x10
+          урон, мгновенная зачистка комнаты. Только для
+          синглплеера 😈.</p></div>
+      <div class="card"><h4>mega_template</h4>
+        <p>Всё сразу: предметы, враги, чит-команды, чат-боты.
+          Берите как старт.</p></div>
+    </div>
+  </section>
+
+  <section id="cheats">
+    <h2>24. Фрагменты-«читы»</h2>
+    <p>Помощник по типовым ситуациям. Можно вкл/выкл
+      раздельно — каждый фрагмент это отдельный <code>on()</code>.
+    </p>
+<pre><span class="com">-- Бесконечный HP</span>
+<span class="fn">on</span>(<span class="str">"player_hurt"</span>) <span class="kw">func</span>(amount)
+    state.<span class="fn">heal</span>(amount * <span class="num">2</span>)
+<span class="kw">end</span>
+
+<span class="com">-- Утроенный урон</span>
+<span class="fn">on</span>(<span class="str">"player_spawned"</span>) <span class="kw">func</span>(p)
+    state.player_damage = state.player_damage * <span class="num">3</span>
+<span class="kw">end</span>
+
+<span class="com">-- Мгновенная зачистка комнаты по нажатию F</span>
+<span class="fn">on</span>(<span class="str">"action_place_bomb"</span>) <span class="kw">func</span>()
+    entities.<span class="fn">kill_all</span>()
+<span class="kw">end</span></pre>
+  </section>
+
+  <section id="tips">
+    <h2>25. Лучшие практики</h2>
+    <ul>
+      <li>Дробите код на маленькие модули внутри
+        <code>scripts/</code>. Точку входа можно настроить
+        в <code>mod.json:entry</code>.</li>
+      <li>Всегда оборачивайте «опасные» правки в
+        <code>if state.&lt;flag&gt; then … end</code>, чтобы
+        мод можно было выключить во время прохождения.</li>
+      <li>Не блокируйте поток: используйте <code>after()</code>
+        и <code>every()</code> вместо <code>while true</code>.</li>
+      <li>Если используете чужие предметы — пропишите
+        <code>dependencies</code> в манифесте.</li>
+    </ul>
+  </section>
+
+  <section id="faq">
+    <h2>26. FAQ</h2>
+    <details>
+      <summary>Где хранится мой мод после импорта?</summary>
+      <p><code>user://mods/&lt;uuid&gt;/</code>. На Linux это
+        <code>~/.local/share/godot/app_userdata/RatRovert/mods/</code>,
+        на Windows — <code>%APPDATA%\Godot\app_userdata\RatRovert\mods\</code>.</p>
+    </details>
+    <details>
+      <summary>Можно ли вызывать обычные GDScript-методы?</summary>
+      <p>Нет, RatScript — отдельный язык. Но через прокси
+        <code>state</code>, <code>items</code>, <code>entities</code>,
+        <code>camera</code>, <code>fs</code>, <code>json</code>
+        вы получаете полный доступ к нужным API.</p>
+    </details>
+    <details>
+      <summary>Как отладить мод?</summary>
+      <p>Откройте чат-оверлей и используйте
+        <code>chat_error()</code>. Любая исключительная
+        ситуация в коде мода эмитит <code>mod_error</code>
+        и попадает в чат как ошибка.</p>
+    </details>
+    <details>
+      <summary>Поддерживается ли горячая перезагрузка?</summary>
+      <p>Да. Кнопка «Перезагрузить» в менеджере модов —
+        отключает все активные моды и заново их активирует.</p>
+    </details>
+  </section>
+
+  <hr/>
+  <p style="color:var(--text-mute); font-size: 13px;">
+    Документ собран для RatRovert v10. Если у вас возникнут
+    дополнительные вопросы — открывайте Issue в репозитории.
+  </p>
+
+  </main>
+
+</div>
+</body>
+</html>

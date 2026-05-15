@@ -123,26 +123,78 @@ func _build_walls() -> void:
 
 func _create_wall_collider() -> void:
 	# Colliders are intentionally smaller than the visual wall band so the
-	# player can overlap the bottom half of the top wall (Isaac-style: head
+	# player can overlap the bottom half of the top wall (head
 	# slides behind the wall). The overhang sprites have z_index=100 so
 	# they always draw above the player.
+	#
+	# CRITICAL: Walls have gaps at door positions. Previously the wall
+	# collider spanned the entire side, blocking the door at x=40 (which
+	# sits inside the side wall rect). We now split each side into two
+	# segments leaving a gap centered on the door, so the player can
+	# physically reach the door's Area2D.
 	const OVERHANG_PX := 24
+	const DOOR_GAP_HALF := 64.0  # gap of 128 px centered on each door
 	var sb := StaticBody2D.new()
 	sb.name = "WallCollider"
 	sb.collision_layer = (1 << 0) | (1 << 6)
 	sb.collision_mask = 0
 	var top_h: float = max(8.0, PLAYFIELD_TOP - OVERHANG_PX)
 	var bot_h: float = PLAYFIELD_TOP
-	# Top wall — shorter so the player can poke their head behind it.
-	_add_rect(sb, Vector2(ROOM_W * 0.5, top_h * 0.5), Vector2(ROOM_W, top_h))
-	# Bottom wall — full height.
-	_add_rect(sb, Vector2(ROOM_W * 0.5, ROOM_H - bot_h * 0.5),
-		Vector2(ROOM_W, bot_h))
-	# Sides — full height.
-	_add_rect(sb, Vector2(PLAYFIELD_LEFT * 0.5, ROOM_H * 0.5),
-		Vector2(PLAYFIELD_LEFT, ROOM_H))
-	_add_rect(sb, Vector2(ROOM_W - PLAYFIELD_LEFT * 0.5, ROOM_H * 0.5),
-		Vector2(PLAYFIELD_LEFT, ROOM_H))
+	var side_w: float = PLAYFIELD_LEFT
+	var center_x: float = ROOM_W * 0.5
+	var center_y: float = ROOM_H * 0.5
+	var has_north := "north" in exits
+	var has_south := "south" in exits
+	var has_east := "east" in exits
+	var has_west := "west" in exits
+
+	# ── Top wall ─────────────────────────────────────────────────────
+	if has_north:
+		var left_w: float = center_x - DOOR_GAP_HALF
+		var right_w: float = ROOM_W - (center_x + DOOR_GAP_HALF)
+		_add_rect(sb, Vector2(left_w * 0.5, top_h * 0.5),
+			Vector2(left_w, top_h))
+		_add_rect(sb, Vector2(ROOM_W - right_w * 0.5, top_h * 0.5),
+			Vector2(right_w, top_h))
+	else:
+		_add_rect(sb, Vector2(center_x, top_h * 0.5), Vector2(ROOM_W, top_h))
+
+	# ── Bottom wall ──────────────────────────────────────────────────
+	if has_south:
+		var left_w2: float = center_x - DOOR_GAP_HALF
+		var right_w2: float = ROOM_W - (center_x + DOOR_GAP_HALF)
+		_add_rect(sb, Vector2(left_w2 * 0.5, ROOM_H - bot_h * 0.5),
+			Vector2(left_w2, bot_h))
+		_add_rect(sb, Vector2(ROOM_W - right_w2 * 0.5, ROOM_H - bot_h * 0.5),
+			Vector2(right_w2, bot_h))
+	else:
+		_add_rect(sb, Vector2(center_x, ROOM_H - bot_h * 0.5),
+			Vector2(ROOM_W, bot_h))
+
+	# ── Left wall ────────────────────────────────────────────────────
+	if has_west:
+		var top_part: float = center_y - DOOR_GAP_HALF
+		var bot_part: float = ROOM_H - (center_y + DOOR_GAP_HALF)
+		_add_rect(sb, Vector2(side_w * 0.5, top_part * 0.5),
+			Vector2(side_w, top_part))
+		_add_rect(sb, Vector2(side_w * 0.5, ROOM_H - bot_part * 0.5),
+			Vector2(side_w, bot_part))
+	else:
+		_add_rect(sb, Vector2(side_w * 0.5, center_y),
+			Vector2(side_w, ROOM_H))
+
+	# ── Right wall ───────────────────────────────────────────────────
+	if has_east:
+		var top_part2: float = center_y - DOOR_GAP_HALF
+		var bot_part2: float = ROOM_H - (center_y + DOOR_GAP_HALF)
+		_add_rect(sb, Vector2(ROOM_W - side_w * 0.5, top_part2 * 0.5),
+			Vector2(side_w, top_part2))
+		_add_rect(sb, Vector2(ROOM_W - side_w * 0.5, ROOM_H - bot_part2 * 0.5),
+			Vector2(side_w, bot_part2))
+	else:
+		_add_rect(sb, Vector2(ROOM_W - side_w * 0.5, center_y),
+			Vector2(side_w, ROOM_H))
+
 	add_child(sb)
 
 
