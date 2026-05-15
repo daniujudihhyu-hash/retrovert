@@ -234,7 +234,7 @@ func compute_tear_lifetime() -> float:
 	# the abstract Isaac "range index" (player_range) modulate the result —
 	# every +1 in range index extends life by ~12 %.
 	var spd: float = max(40.0, player_tear_speed * player_shot_speed)
-	var dist: float = max(60.0, player_tear_range) * (1.0 + (player_range - 6.5) * 0.12)
+	var dist: float = max(60.0, player_tear_range) * (1.0 + (player_range - 7.0) * 0.12)
 	var luck_bonus: float = 1.0 + clamp(player_luck, -1.0, 2.0) * 0.03
 	return clampf(dist / spd * luck_bonus, 0.25, 4.0)
 

@@ -18,6 +18,11 @@ var _age: float = 0.0
 var is_player_tear: bool = true
 var _active: bool = false
 var _trail: CPUParticles2D = null
+# Explicit pool-availability flag.  BulletPool.get_tear() consults this
+# rather than `visible` because we hide the sprite immediately on impact
+# but defer `_recycle()` so the trail particles can finish — during that
+# gap the tear is *not* available even though it is invisible.
+var _pooled: bool = true
 
 
 func _ready() -> void:
@@ -28,6 +33,7 @@ func _ready() -> void:
 	z_index = 5  # above floor, below walls
 	_ensure_trail()
 	visible = false
+	_pooled = true
 
 
 func _ensure_trail() -> void:
@@ -69,6 +75,7 @@ func launch(dir: Vector2, dmg: float, spd: float, life: float,
 	_age = 0.0
 	is_player_tear = from_player
 	_active = true
+	_pooled = false
 	visible = true
 	set_process(true)
 	set_physics_process(true)
@@ -159,10 +166,23 @@ func _impact(hit: bool) -> void:
 
 
 func _recycle() -> void:
+	# Guard: if `launch()` reused this tear during the deferred window
+	# (_active will already be true again) we must not return it to the
+	# pool or set _pooled, otherwise we'd kill an in-flight tear.
+	if _active:
+		return
 	visible = false
 	set_physics_process(false)
 	if _trail:
 		_trail.emitting = false
 	remove_from_group("player_bullet")
 	remove_from_group("enemy_bullet")
+	_pooled = true
 	BulletPool.return_tear(self)
+
+
+# BulletPool calls this to find unused tears.  Returning false during the
+# brief deferred-recycle window prevents the pool from handing out a tear
+# whose recycle timer is about to fire.
+func is_available() -> bool:
+	return _pooled

@@ -209,10 +209,13 @@ func _do_scroll() -> void:
 
 
 func _apply_visibility(v: bool) -> void:
-	# Hide the entire panel when chat is collapsed so it doesn't block
-	# the player's view of the playfield.
+	# Keep the header (and its toggle button) visible at all times so
+	# touch-only players can still reveal the chat after hiding it.
+	# Collapsing only hides the scrollable history.
 	visible = true
 	if _panel:
-		_panel.visible = v
+		_panel.visible = true
+	if _scroll:
+		_scroll.visible = v
 	if _toggle_btn:
 		_toggle_btn.text = "▾" if v else "▴"

@@ -69,8 +69,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _apply_recoil(delta: float) -> void:
+	# recoil_vel is a *push velocity* in px/s but we add it through delta
+	# so it acts like a short impulse-style nudge instead of being
+	# accumulated into `velocity` each frame.  Without the `* delta`
+	# scaling the bump would compound every physics frame and very
+	# quickly slam the player into the nearest wall during sustained fire.
 	if recoil_vel.length() > 1.0:
-		velocity += recoil_vel
+		velocity += recoil_vel * delta
 		recoil_vel = recoil_vel.move_toward(
 			Vector2.ZERO, RECOIL_FRICTION * delta)
 	else:
